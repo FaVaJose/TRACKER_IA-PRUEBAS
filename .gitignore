@@ -1,0 +1,49 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+env/
+venv/
+ENV/
+\n+# Python packaging
+*.egg-info/
+dist/
+build/
+
+# Django
+*.sqlite3
+/staticfiles/
+/media/
+
+# IDEs
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Dataset and training artifacts (keep data.yaml)
+/data/train/
+/data/valid/
+/data/test/
+/data/**/labels/
+/data/**/labels.cache
+!/data/data.yaml
+
+# YOLO weights and exported models
+/core/yolo/weights/
+*.pt
+yolov8n.pt
+
+# Static large media
+/static/videos/
+
+# Environment and generated files
+/env/
+/.Python
+\n*** End Patch
