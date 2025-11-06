@@ -1,0 +1,651 @@
+{% load static %}
+<!DOCTYPE html>
+
+<html class="light" lang="es">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Tracker IA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#1173d4",
+            "background-light": "#f6f7f8",
+            "background-dark": "#101922",
+          },
+          fontFamily: {
+            "display": ["Inter", "sans-serif"]
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24
+    }
+  </style>
+</head>
+
+<body class="bg-background-light dark:bg-background-dark font-display text-[#212529] dark:text-slate-50">
+  <div class="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+    <div class="layout-container flex h-full grow flex-col">
+      <div class="flex flex-1 justify-center">
+        <div class="layout-content-container flex flex-col max-w-[1200px] flex-1">
+          <header
+            class="flex items-center justify-between whitespace-nowrap border-b border-solid border-[#e7edf3] dark:border-background-dark px-10 py-3">
+            <div class="flex items-center gap-4 text-[#0d141b] dark:text-slate-50">
+              <div class="size-6">
+                {% load static %}
+                <img src="{% static 'images/TRACKER IA.png' %}" alt="Cámara de seguridad" width="400" height="400">
+              </div>
+              <h2 class="text-lg font-bold leading-tight tracking-[-0.015em]">TRACKER IA</h2>
+            </div>
+            <div class="flex flex-1 justify-end gap-8">
+              <div class="flex items-center gap-9">
+                <a class="text-[#0d141b] dark:text-slate-50 text-sm font-medium leading-normal"
+                  href="{% url 'panel' %}">Panel de Control</a>
+                {% if perms.core.view_camara %}
+                <a class="text-gray-500 dark:text-gray-400 text-sm font-medium leading-normal"
+                  href="{% url 'camaras' %}">Camaras</a>
+                {% endif %}
+                {% if perms.core.view_reportediario %}
+                <a class="text-gray-500 dark:text-gray-400 text-sm font-medium leading-normal"
+                  href="{% url 'reportes' %}">Reportes</a>
+                {% endif %}
+                {% if request.user.is_superuser %}
+                <a class="text-gray-500 dark:text-gray-400 text-sm font-medium leading-normal"
+                  href="{% url 'usuarios' %}">Usuarios</a>
+                {% endif %}
+              </div>
+              <div class="flex items-center gap-2">
+                <a href="{% url 'logout' %}"
+                  class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]">
+                  <span class="truncate">Cerrar Sesion</span>
+                </a>
+              </div>
+          </header>
+          <main class="p-10">
+            {% if messages %}
+            <div class="mb-6 space-y-3">
+              {% for message in messages %}
+              <div class="flex gap-3 rounded-lg border-l-4 px-4 py-3 text-sm font-medium
+                {% if message.tags == 'success' %}border-green-500 bg-green-50 text-green-700 dark:border-green-400 dark:bg-green-900/30 dark:text-green-200
+                {% elif message.tags == 'error' %}border-red-500 bg-red-50 text-red-700 dark:border-red-400 dark:bg-red-900/30 dark:text-red-200
+                {% elif message.tags == 'warning' %}border-yellow-500 bg-yellow-50 text-yellow-700 dark:border-yellow-400 dark:bg-yellow-900/30 dark:text-yellow-200
+                {% else %}border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200{% endif %}">
+                <span class="material-symbols-outlined text-base">info</span>
+                <span>{{ message }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="flex flex-wrap justify-between gap-3 mb-8">
+              <p
+                class="text-[#0d141b] dark:text-slate-50 text-4xl font-black leading-tight tracking-[-0.033em] min-w-72">
+                Panel de Control</p>
+              <div class="flex items-center gap-4">
+                <p class="text-[#0d141b] dark:text-slate-300 text-sm">Cámaras activas: <span
+                    class="font-bold text-green-600">{{ camaras_activas }}</span> / {{ total_camaras }}</p>
+              </div>
+            </div>
+
+            <section class="mb-12">
+              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                {% if detector_config %}
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 class="text-xl font-semibold text-[#0d141b] dark:text-slate-50">Detector global YOLOv8</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Gestiona el hilo automático que procesa todas las cámaras con video local.</p>
+                  </div>
+                  <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold
+                    {% if detector_running %}border-green-400 text-green-600 dark:border-green-500 dark:text-green-300{% else %}border-amber-400 text-amber-600 dark:border-amber-500 dark:text-amber-300{% endif %}">
+                    <span class="material-symbols-outlined text-base">
+                      {% if detector_running %}play_arrow{% else %}pause{% endif %}
+                    </span>
+                    {% if detector_running %}En ejecución{% else %}Detenido{% endif %}
+                  </span>
+                </div>
+                <dl class="mt-4 grid grid-cols-2 gap-4 text-sm text-gray-600 dark:text-gray-300">
+                  <div>
+                    <dt class="font-medium">Frames por cámara</dt>
+                    <dd>{{ detector_config.max_frames }}</dd>
+                  </div>
+                  <div>
+                    <dt class="font-medium">Salto de frames</dt>
+                    <dd>{{ detector_config.vid_stride }}</dd>
+                  </div>
+                  <div>
+                    <dt class="font-medium">Intervalo entre ciclos</dt>
+                    <dd>{{ detector_config.intervalo_segundos }} s</dd>
+                  </div>
+                  <div>
+                    <dt class="font-medium">Guardar anotaciones</dt>
+                    <dd>{% if detector_config.guardar_anotaciones %}Sí{% else %}No{% endif %}</dd>
+                  </div>
+                </dl>
+                <p class="mt-4 text-xs text-gray-400 dark:text-gray-500">Última actualización: {{ detector_config.actualizado|date:'d/m/Y H:i' }}</p>
+                {% if perms.core.change_detectorconfig %}
+                <div class="mt-6 flex flex-wrap gap-3">
+                  <form method="post" action="{% url 'detector_control' %}"
+                    class="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-700 dark:bg-gray-800/40">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="start">
+                    <label class="flex items-center gap-2">
+                      <span>Frames</span>
+                      <input type="number" name="max_frames" min="1" max="2000" value="{{ detector_config.max_frames }}"
+                        class="w-20 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-[#0d141b] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-gray-600 dark:bg-gray-900 dark:text-slate-50">
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <span>Stride</span>
+                      <input type="number" name="vid_stride" min="1" max="30" value="{{ detector_config.vid_stride }}"
+                        class="w-16 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-[#0d141b] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-gray-600 dark:bg-gray-900 dark:text-slate-50">
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <span>Intervalo (s)</span>
+                      <input type="number" name="intervalo_segundos" min="5" max="3600" value="{{ detector_config.intervalo_segundos }}"
+                        class="w-24 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-[#0d141b] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-gray-600 dark:bg-gray-900 dark:text-slate-50">
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <input type="checkbox" name="guardar_anotaciones" value="1" {% if detector_config.guardar_anotaciones %}checked{% endif %}
+                        class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary dark:border-gray-600 dark:bg-gray-900">
+                      <span>Guardar anotaciones</span>
+                    </label>
+                    <button type="submit"
+                      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-primary/90">
+                      <span class="material-symbols-outlined text-base">play_circle</span>
+                      Iniciar detección
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'detector_control' %}" class="flex items-center">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="stop">
+                    <button type="submit"
+                      class="inline-flex items-center gap-2 rounded-lg border border-red-400 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 dark:border-red-600 dark:text-red-300 dark:hover:bg-red-900/30">
+                      <span class="material-symbols-outlined text-base">stop_circle</span>
+                      Detener
+                    </button>
+                  </form>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="flex flex-col gap-3 text-sm text-gray-500 dark:text-gray-400">
+                  <p>No se encuentra la configuración del detector. Ejecuta las migraciones para inicializarla.</p>
+                </div>
+                {% endif %}
+              </div>
+            </section>
+
+            {% if camaras %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {% for camara in camaras %}
+              <button type="button"
+                class="flex flex-col gap-4 rounded-xl bg-transparent p-0 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 group"
+                data-camera-trigger
+                data-numero="{{ camara.numero }}"
+                data-nombre="{{ camara.nombre|default_if_none:'Cámara'|escape }}"
+                data-ubicacion="{{ camara.ubicacion|default_if_none:'Sin ubicación'|escape }}"
+                data-estado="{{ camara.estado|default_if_none:'' }}"
+                data-estado-label="{{ camara.get_estado_display|default_if_none:'' }}"
+                data-fuente="{{ camara.tipo_fuente|default_if_none:'' }}"
+                data-fuente-label="{{ camara.get_tipo_fuente_display|default_if_none:'' }}"
+                data-imagen="{% if camara.imagen %}{{ camara.imagen.url }}{% endif %}"
+                data-url="{{ camara.url_streaming|default_if_none:''|escape }}"
+                data-video="{% if camara.tipo_fuente == 'archivo' and camara.archivo_video %}{% static camara.archivo_video %}{% endif %}">
+                <div
+                  class="relative aspect-video overflow-hidden rounded-lg border border-transparent bg-[#E9ECEF] transition-colors duration-300 dark:bg-background-dark group-hover:border-primary">
+                  <div
+                    class="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-white/80 px-2 py-1 text-xs font-semibold text-[#0d141b] shadow-sm backdrop-blur dark:bg-gray-900/70 dark:text-slate-200">
+                    <span class="material-symbols-outlined text-base">
+                      {% if camara.tipo_fuente == 'archivo' %}smart_display{% else %}public{% endif %}
+                    </span>
+                    {{ camara.get_tipo_fuente_display }}
+                  </div>
+                  <div
+                    class="absolute top-3 right-3 flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold {% if camara.estado == 'activa' %}bg-green-500/20 text-green-700 dark:text-green-400{% else %}bg-red-500/20 text-red-700 dark:text-red-400{% endif %}">
+                    <span
+                      class="h-2 w-2 rounded-full {% if camara.estado == 'activa' %}bg-green-500{% else %}bg-red-500{% endif %}"></span>
+                    {% if camara.estado == 'activa' %}Activa{% else %}Sin señal{% endif %}
+                  </div>
+
+                  {% if camara.estado == 'activa' %}
+                  <div class="absolute inset-0 flex h-full w-full items-center justify-center">
+                    {% if camara.tipo_fuente == 'archivo' and camara.archivo_video and perms.core.view_camara %}
+                    <video src="{% static camara.archivo_video %}" class="h-full w-full object-cover" muted loop autoplay playsinline preload="metadata"></video>
+                    {% elif camara.tipo_fuente == 'stream' and camara.url_streaming and perms.core.view_camara %}
+                    <iframe src="{{ camara.url_streaming }}" title="Vista previa de {{ camara.nombre|escape }}" loading="lazy"
+                      class="h-full w-full border-0" allow="autoplay; encrypted-media" referrerpolicy="no-referrer"></iframe>
+                    {% elif camara.imagen %}
+                    <img src="{{ camara.imagen.url }}" alt="Vista previa de {{ camara.nombre|escape }}"
+                      class="h-full w-full object-cover" loading="lazy" />
+                    {% else %}
+                    <div
+                      class="flex h-full w-full flex-col items-center justify-center gap-3 bg-gray-300 p-4 text-gray-500 dark:bg-gray-700">
+                      <span class="material-symbols-outlined text-6xl">videocam</span>
+                      <p class="text-sm">Sin vista previa</p>
+                    </div>
+                    {% endif %}
+                  </div>
+                  <div
+                    class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    <span class="material-symbols-outlined text-6xl text-white">fullscreen</span>
+                  </div>
+                  {% else %}
+                  <div class="flex h-full w-full flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+                    <span class="material-symbols-outlined text-6xl">videocam_off</span>
+                    <p class="mt-2 text-sm">Cámara desconectada</p>
+                  </div>
+                  {% endif %}
+                </div>
+                <p class="text-center text-lg font-semibold text-[#212529] dark:text-slate-300">{{ camara.nombre }}</p>
+                <p class="text-center text-sm text-gray-500 dark:text-gray-400">{{ camara.ubicacion }}</p>
+              </button>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+              <span class="material-symbols-outlined text-gray-400 text-8xl">videocam_off</span>
+              <p class="text-gray-500 dark:text-gray-400 mt-4 text-lg">No hay cámaras registradas</p>
+              <a href="{% url 'camaras' %}"
+                class="mt-4 inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                Ir a gestión de cámaras
+              </a>
+            </div>
+            {% endif %}
+
+            <section class="mt-12 space-y-6">
+              <div class="flex flex-col gap-1">
+                <h3 class="text-2xl font-bold leading-tight text-[#0d141b] dark:text-slate-50">
+                  Resumen de detecciones (últimas 24h)
+                </h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                  Métricas generadas por el modelo YOLOv8 entrenado para cascos de motociclistas.
+                </p>
+              </div>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                  <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Detecciones totales</p>
+                  <p class="mt-2 text-3xl font-extrabold text-[#0d141b] dark:text-slate-50">{{ detecciones_total_24h|default:0 }}</p>
+                </div>
+                <div class="rounded-xl border border-green-200 bg-green-50 p-6 shadow-sm dark:border-green-800/60 dark:bg-green-900/30">
+                  <p class="text-sm font-medium text-green-700 dark:text-green-300">Con casco</p>
+                  <p class="mt-2 text-3xl font-extrabold text-green-700 dark:text-green-300">{{ detecciones_con_casco_24h|default:0 }}</p>
+                </div>
+                <div class="rounded-xl border border-red-200 bg-red-50 p-6 shadow-sm dark:border-red-800/60 dark:bg-red-900/30">
+                  <p class="text-sm font-medium text-red-700 dark:text-red-300">Sin casco</p>
+                  <p class="mt-2 text-3xl font-extrabold text-red-700 dark:text-red-300">{{ detecciones_sin_casco_24h|default:0 }}</p>
+                </div>
+              </div>
+              <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <h4 class="text-lg font-semibold text-[#0d141b] dark:text-slate-50">Detecciones recientes</h4>
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Últimas 5 capturas</span>
+                </div>
+                {% if ultimas_detecciones %}
+                <ul class="mt-4 divide-y divide-gray-200 dark:divide-gray-700">
+                  {% for deteccion in ultimas_detecciones %}
+                  <li class="flex items-center justify-between gap-3 py-3">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-[#0d141b] dark:text-slate-50">{{ deteccion.camara.nombre }}</p>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">{{ deteccion.fecha_hora|date:'d/m/Y H:i' }}</p>
+                    </div>
+                    <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold
+                      {% if deteccion.usa_casco %}border-green-400 text-green-600 dark:border-green-600 dark:text-green-300{% else %}border-red-400 text-red-600 dark:border-red-600 dark:text-red-300{% endif %}">
+                      <span class="material-symbols-outlined text-base">
+                        {% if deteccion.usa_casco %}verified{% else %}warning{% endif %}
+                      </span>
+                      {% if deteccion.usa_casco %}Con casco{% else %}Sin casco{% endif %}
+                    </span>
+                  </li>
+                  {% endfor %}
+                </ul>
+                {% else %}
+                <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                  Aún no hay detecciones registradas en las últimas 24 horas.
+                </p>
+                {% endif %}
+              </div>
+            </section>
+
+            <div id="camera-modal" class="fixed inset-0 z-50 hidden" aria-hidden="true" role="dialog" tabindex="-1"
+              aria-modal="true" data-detect-template="{% url 'detectar_camara' 0 %}">
+              <div class="absolute inset-0 bg-black/70 transition-opacity" data-close-modal></div>
+              <div
+                class="relative mx-auto flex h-full w-full max-w-6xl items-center justify-center px-4 py-10 sm:px-6 lg:px-10">
+                <div
+                  class="relative flex w-full max-h-[90vh] max-w-[1200px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+                  <header
+                    class="flex flex-col gap-4 border-b border-gray-200 px-6 py-4 text-gray-900 dark:border-gray-700 dark:text-slate-50 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="space-y-2">
+                      <h3 id="modal-camera-name" class="text-2xl font-semibold leading-tight"></h3>
+                      <p id="modal-camera-location" class="text-sm text-gray-500 dark:text-gray-400"></p>
+                      <p id="modal-source-label" class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"></p>
+                      <span id="modal-status-badge"
+                        class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold"></span>
+                    </div>
+                    <button type="button"
+                      class="self-end rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-gray-400 dark:hover:bg-gray-800"
+                      data-close-modal aria-label="Cerrar">
+                      <span class="material-symbols-outlined text-2xl">close</span>
+                    </button>
+                  </header>
+                  <div class="flex-1 bg-black/5 p-0 dark:bg-black/30 flex items-center justify-center">
+                    <div id="modal-stream-wrapper" class="hidden h-full w-full flex items-center justify-center">
+                      <iframe id="modal-stream" src="" title="Transmisión de la cámara" allowfullscreen
+                        class="max-h-[70vh] w-full max-w-full border-0" allow="autoplay; fullscreen; picture-in-picture"
+                        referrerpolicy="no-referrer"></iframe>
+                    </div>
+                    <div id="modal-video-wrapper"
+                      class="hidden h-full w-full flex items-center justify-center bg-black px-0 sm:px-4">
+                      <video id="modal-video"
+                        class="max-h-[70vh] w-full max-w-full bg-black object-contain" controls preload="metadata"
+                        playsinline>
+                        Tu navegador no soporta la reproducción de video.
+                      </video>
+                    </div>
+                    <div id="modal-image-wrapper" class="hidden h-full w-full flex items-center justify-center">
+                      <img id="modal-image" src="" alt="Vista previa de la cámara"
+                        class="max-h-[70vh] w-full max-w-full bg-black object-contain" loading="lazy" />
+                    </div>
+                    <div id="modal-placeholder"
+                      class="hidden flex h-full w-full items-center justify-center gap-3 px-6 text-center text-gray-500 dark:text-gray-300">
+                      <div class="flex flex-col items-center gap-4">
+                        <span class="material-symbols-outlined text-5xl">videocam_off</span>
+                        <p class="max-w-md text-sm">No hay vista previa disponible para esta cámara.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <footer
+                    class="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 px-6 py-4 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400">
+                    <div id="modal-link-wrapper" class="flex items-center gap-2">
+                      <span class="material-symbols-outlined text-base">link</span>
+                      <a id="modal-stream-link" href="#" target="_blank" rel="noopener"
+                        class="text-primary hover:underline">
+                        Abrir enlace de transmisión
+                      </a>
+                    </div>
+                    {% if perms.core.add_deteccion %}
+                    <div class="hidden items-center gap-3 rounded-lg bg-transparent p-0 text-sm" data-detect-container>
+                      <form method="post" class="hidden items-center gap-3" data-detect-form>
+                        {% csrf_token %}
+                        <label class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                          Frames:
+                          <input
+                            type="number"
+                            name="max_frames"
+                            value="200"
+                            min="1"
+                            max="1000"
+                            class="w-20 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-[#0d141b] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-gray-700 dark:bg-gray-800 dark:text-slate-50"
+                          >
+                        </label>
+                        <label class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                          <input type="checkbox" name="save_media" value="1"
+                            class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary dark:border-gray-600 dark:bg-gray-800">
+                          Guardar anotaciones
+                        </label>
+                        <button type="submit"
+                          class="inline-flex items-center gap-2 rounded-lg border border-primary px-4 py-2 font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+                          <span class="material-symbols-outlined text-base">play_circle</span>
+                          Ejecutar detección YOLOv8
+                        </button>
+                      </form>
+                      <div class="hidden text-xs font-medium text-gray-500 dark:text-gray-400" data-detect-unavailable>
+                        Esta cámara usa una fuente en vivo. Configura un archivo de video local para habilitar la detección.
+                      </div>
+                    </div>
+                    {% endif %}
+                    <button type="button"
+                      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-primary/90"
+                      data-close-modal>
+                      <span class="material-symbols-outlined text-base">close_fullscreen</span>
+                      Cerrar vista ampliada
+                    </button>
+                  </footer>
+                </div>
+              </div>
+            </div>
+
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+        <script>
+          (function () {
+            const modal = document.getElementById('camera-modal');
+            if (!modal) {
+              return;
+            }
+            const triggers = document.querySelectorAll('[data-camera-trigger]');
+            if (!triggers.length) {
+              return;
+            }
+
+            const body = document.body;
+            const streamWrapper = document.getElementById('modal-stream-wrapper');
+            const videoWrapper = document.getElementById('modal-video-wrapper');
+            const imageWrapper = document.getElementById('modal-image-wrapper');
+            const placeholder = document.getElementById('modal-placeholder');
+            const streamFrame = document.getElementById('modal-stream');
+            const videoElement = document.getElementById('modal-video');
+            const image = document.getElementById('modal-image');
+            const statusBadge = document.getElementById('modal-status-badge');
+            const nameEl = document.getElementById('modal-camera-name');
+            const locationEl = document.getElementById('modal-camera-location');
+            const sourceLabelEl = document.getElementById('modal-source-label');
+            const linkWrapper = document.getElementById('modal-link-wrapper');
+            const streamLink = document.getElementById('modal-stream-link');
+            const statusBaseClass = 'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold';
+            const detectTemplate = modal.dataset.detectTemplate || '';
+            const detectContainer = modal.querySelector('[data-detect-container]');
+            const detectForm = detectContainer ? detectContainer.querySelector('[data-detect-form]') : null;
+            const detectUnavailable = detectContainer ? detectContainer.querySelector('[data-detect-unavailable]') : null;
+            const maxFramesInput = detectForm ? detectForm.querySelector('input[name="max_frames"]') : null;
+            const saveMediaInput = detectForm ? detectForm.querySelector('input[name="save_media"]') : null;
+
+            function resetMedia() {
+              if (streamFrame) {
+                streamFrame.src = '';
+              }
+              if (videoElement) {
+                videoElement.pause();
+                videoElement.removeAttribute('src');
+                videoElement.load();
+              }
+              if (image) {
+                image.removeAttribute('src');
+              }
+            }
+
+            function showContent(type, src) {
+              streamWrapper.classList.add('hidden');
+              if (videoWrapper) {
+                videoWrapper.classList.add('hidden');
+              }
+              imageWrapper.classList.add('hidden');
+              placeholder.classList.add('hidden');
+              resetMedia();
+
+              if (type === 'stream' && src) {
+                streamWrapper.classList.remove('hidden');
+                streamFrame.src = src;
+              } else if (type === 'video' && src && videoWrapper && videoElement) {
+                videoWrapper.classList.remove('hidden');
+                videoElement.src = src;
+                videoElement.load();
+                videoElement.play().catch(() => {});
+              } else if (type === 'image' && src) {
+                imageWrapper.classList.remove('hidden');
+                image.src = src;
+              } else {
+                placeholder.classList.remove('hidden');
+              }
+            }
+
+            function setStatus(estado, label) {
+              const normalized = (estado || '').toLowerCase();
+              const isActive = normalized === 'activa';
+              const activeClasses = ' border-green-500/40 bg-green-500/15 text-green-700 dark:border-green-500/30 dark:text-green-300';
+              const inactiveClasses = ' border-red-500/40 bg-red-500/15 text-red-700 dark:border-red-500/30 dark:text-red-300';
+
+              statusBadge.className = statusBaseClass + (isActive ? activeClasses : inactiveClasses);
+              statusBadge.textContent = label || (isActive ? 'Activa' : 'Sin señal');
+            }
+
+            function openModal(data) {
+              nameEl.textContent = data.nombre || 'Cámara';
+              locationEl.textContent = data.ubicacion || 'Sin ubicación';
+              setStatus(data.estado, data.estadoLabel);
+
+              if (sourceLabelEl) {
+                if (data.fuenteLabel) {
+                  sourceLabelEl.textContent = `Fuente: ${data.fuenteLabel}`;
+                  sourceLabelEl.classList.remove('hidden');
+                } else {
+                  sourceLabelEl.textContent = '';
+                  sourceLabelEl.classList.add('hidden');
+                }
+              }
+
+              if (data.url) {
+                showContent('stream', data.url);
+                linkWrapper.classList.remove('hidden');
+                streamLink.href = data.url;
+                streamLink.textContent = 'Abrir enlace de transmisión';
+              } else if (data.video) {
+                showContent('video', data.video);
+                linkWrapper.classList.remove('hidden');
+                streamLink.href = data.video;
+                streamLink.textContent = 'Abrir video local';
+              } else if (data.imagen) {
+                showContent('image', data.imagen);
+                linkWrapper.classList.add('hidden');
+                streamLink.removeAttribute('href');
+                streamLink.textContent = 'Abrir enlace de transmisión';
+              } else {
+                showContent('placeholder');
+                linkWrapper.classList.add('hidden');
+                streamLink.removeAttribute('href');
+                streamLink.textContent = 'Abrir enlace de transmisión';
+              }
+
+              if (detectContainer) {
+                const canDetect = data.fuente === 'archivo' && data.numero;
+                detectContainer.classList.remove('hidden');
+
+                if (detectForm) {
+                  if (canDetect && detectTemplate.includes('/0/')) {
+                    const action = detectTemplate.replace('/0/', `/${data.numero}/`);
+                    detectForm.action = action;
+                    detectForm.classList.remove('hidden');
+                    if (maxFramesInput) {
+                      maxFramesInput.value = maxFramesInput.defaultValue || '200';
+                    }
+                    if (saveMediaInput) {
+                      saveMediaInput.checked = false;
+                    }
+                    if (detectUnavailable) {
+                      detectUnavailable.classList.add('hidden');
+                    }
+                  } else {
+                    detectForm.classList.add('hidden');
+                    if (detectUnavailable) {
+                      detectUnavailable.classList.remove('hidden');
+                    }
+                  }
+                }
+              }
+
+              modal.classList.remove('hidden');
+              modal.setAttribute('aria-hidden', 'false');
+              body.classList.add('overflow-hidden');
+              try {
+                modal.focus({ preventScroll: true });
+              } catch (error) {
+                modal.focus();
+              }
+            }
+
+            function closeModal() {
+              if (modal.classList.contains('hidden')) {
+                return;
+              }
+              modal.classList.add('hidden');
+              modal.setAttribute('aria-hidden', 'true');
+              body.classList.remove('overflow-hidden');
+              showContent('placeholder');
+              linkWrapper.classList.add('hidden');
+              streamLink.removeAttribute('href');
+              streamLink.textContent = 'Abrir enlace de transmisión';
+              if (detectContainer) {
+                detectContainer.classList.add('hidden');
+                if (detectForm) {
+                  detectForm.classList.add('hidden');
+                }
+                if (detectUnavailable) {
+                  detectUnavailable.classList.add('hidden');
+                }
+                if (maxFramesInput) {
+                  maxFramesInput.value = maxFramesInput.defaultValue || '200';
+                }
+                if (saveMediaInput) {
+                  saveMediaInput.checked = false;
+                }
+              }
+            }
+
+            triggers.forEach((trigger) => {
+              trigger.addEventListener('click', () => {
+                openModal({
+                  numero: trigger.dataset.numero || '',
+                  nombre: trigger.dataset.nombre || '',
+                  ubicacion: trigger.dataset.ubicacion || '',
+                  estado: trigger.dataset.estado || '',
+                  estadoLabel: trigger.dataset.estadoLabel || '',
+                  fuenteLabel: trigger.dataset.fuenteLabel || '',
+                  fuente: trigger.dataset.fuente || '',
+                  imagen: trigger.dataset.imagen || '',
+                  url: trigger.dataset.url || '',
+                  video: trigger.dataset.video || ''
+                });
+              });
+            });
+
+            modal.querySelectorAll('[data-close-modal]').forEach((el) => {
+              el.addEventListener('click', closeModal);
+            });
+
+            modal.addEventListener('click', (event) => {
+              if (event.target && event.target.dataset && event.target.dataset.closeModal !== undefined) {
+                closeModal();
+              }
+            });
+
+            document.addEventListener('keydown', (event) => {
+              if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeModal();
+              }
+            });
+          })();
+        </script>
+</body>
+
+</html>

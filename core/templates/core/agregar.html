@@ -1,0 +1,198 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html class='light' lang='es'>
+<head>
+<meta charset='utf-8'/>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'/>
+<title>Nueva Cámara - Tracker IA</title>
+<script src='https://cdn.tailwindcss.com?plugins=forms,container-queries'></script>
+<link href='https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined' rel='stylesheet'/>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap' rel='stylesheet'/>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          primary: '#1173d4',
+          'background-light': '#f6f7f8',
+          'background-dark': '#101922'
+        },
+        fontFamily: {
+          display: ['Inter', 'sans-serif']
+        },
+        borderRadius: {
+          DEFAULT: '0.25rem',
+          lg: '0.5rem',
+          xl: '0.75rem',
+          full: '9999px'
+        }
+      }
+    }
+  };
+</script>
+</head>
+<body class='bg-background-light dark:bg-background-dark font-display text-[#0d141b] dark:text-slate-50'>
+<div class='relative flex min-h-screen flex-col'>
+  <div class='flex-1 px-4 py-6 md:px-12 lg:px-24'>
+    <div class='mx-auto flex w-full max-w-4xl flex-col gap-6'>
+      <header class='flex flex-wrap items-center justify-between gap-4'>
+        <div>
+          <p class='text-sm font-medium text-gray-500 dark:text-gray-400'>Gestión de Cámaras</p>
+          <h1 class='text-3xl font-bold tracking-tight'>Crear nueva cámara</h1>
+        </div>
+  <a href="{% url 'camaras' %}" class='inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-primary transition hover:border-primary hover:bg-primary/10 dark:border-gray-600 dark:text-primary'>
+          <span class='material-symbols-outlined'>arrow_back</span>
+          Volver
+        </a>
+      </header>
+
+      {% if messages %}
+      <div class='space-y-2'>
+        {% for message in messages %}
+  <div class='rounded-lg border px-4 py-3 text-sm font-medium {% if message.tags == 'success' %}border-green-200 bg-green-50 text-green-800 dark:border-green-900/40 dark:bg-green-950/50 dark:text-green-300{% else %}border-red-200 bg-red-50 text-red-700 dark:border-red-900/40 dark:bg-red-950/50 dark:text-red-300{% endif %}'>
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <section class='rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900'>
+        <div class='flex items-center gap-4 border-b border-gray-200 px-6 py-4 dark:border-gray-700'>
+          <div class='flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+            <span class='material-symbols-outlined text-4xl'>videocam</span>
+          </div>
+          <div>
+            <h2 class='text-xl font-semibold'>Datos de la cámara</h2>
+            <p class='text-sm text-gray-500 dark:text-gray-400'>Completa la información básica para registrar una nueva cámara en el sistema.</p>
+          </div>
+        </div>
+
+        <form method='post' class='px-6 py-6'>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class='mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/50 dark:text-red-300'>
+            {{ form.non_field_errors }}
+          </div>
+          {% endif %}
+
+          <div class="grid gap-6 md:grid-cols-2">
+            <div class="flex flex-col">
+              <label for='{{ form.nombre.id_for_label }}' class='mb-2 text-sm font-semibold'>{{ form.nombre.label }} <span class='text-red-500'>*</span></label>
+              {{ form.nombre }}
+              {% if form.nombre.errors %}
+              <p class='mt-1 text-sm text-red-500'>{{ form.nombre.errors.0 }}</p>
+              {% elif form.nombre.help_text %}
+              <p class='mt-1 text-xs text-gray-500 dark:text-gray-400'>{{ form.nombre.help_text }}</p>
+              {% endif %}
+            </div>
+
+            <div class='flex flex-col'>
+              <label for='{{ form.ubicacion.id_for_label }}' class='mb-2 text-sm font-semibold'>{{ form.ubicacion.label }}</label>
+              {{ form.ubicacion }}
+              {% if form.ubicacion.errors %}
+              <p class='mt-1 text-sm text-red-500'>{{ form.ubicacion.errors.0 }}</p>
+              {% elif form.ubicacion.help_text %}
+              <p class='mt-1 text-xs text-gray-500 dark:text-gray-400'>{{ form.ubicacion.help_text }}</p>
+              {% endif %}
+            </div>
+
+            <div class='flex flex-col md:col-span-2'>
+              <label for='{{ form.url_streaming.id_for_label }}' class='mb-2 text-sm font-semibold'>{{ form.url_streaming.label }}</label>
+              {{ form.url_streaming }}
+              {% if form.url_streaming.errors %}
+              <p class='mt-1 text-sm text-red-500'>{{ form.url_streaming.errors.0 }}</p>
+              {% elif form.url_streaming.help_text %}
+              <p class='mt-1 text-xs text-gray-500 dark:text-gray-400'>{{ form.url_streaming.help_text }}</p>
+              {% endif %}
+            </div>
+
+            <div class='flex flex-col'>
+              <label for='{{ form.estado.id_for_label }}' class='mb-2 text-sm font-semibold'>{{ form.estado.label }} <span class='text-red-500'>*</span></label>
+              {{ form.estado }}
+              {% if form.estado.errors %}
+              <p class='mt-1 text-sm text-red-500'>{{ form.estado.errors.0 }}</p>
+              {% elif form.estado.help_text %}
+              <p class='mt-1 text-xs text-gray-500 dark:text-gray-400'>{{ form.estado.help_text }}</p>
+              {% endif %}
+            </div>
+
+            <div class="flex flex-col" data-field="tipo_fuente">
+              <label for="{{ form.tipo_fuente.id_for_label }}" class="mb-2 text-sm font-semibold">{{ form.tipo_fuente.label }} <span class="text-red-500">*</span></label>
+              {{ form.tipo_fuente }}
+              {% if form.tipo_fuente.errors %}
+              <p class="mt-1 text-sm text-red-500">{{ form.tipo_fuente.errors.0 }}</p>
+              {% elif form.tipo_fuente.help_text %}
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ form.tipo_fuente.help_text }}</p>
+              {% endif %}
+            </div>
+
+            <div class="flex flex-col md:col-span-2" data-field="url_streaming">
+              {{ form.habilitada }}
+              <div>
+                <label for='{{ form.habilitada.id_for_label }}' class='text-sm font-semibold'>{{ form.habilitada.label }}</label>
+                {% if form.habilitada.help_text %}
+                <p class='text-xs text-gray-500 dark:text-gray-400'>{{ form.habilitada.help_text }}</p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+            <div class="flex flex-col md:col-span-2" data-field="archivo_video">
+              <label for="{{ form.archivo_video.id_for_label }}" class="mb-2 text-sm font-semibold">{{ form.archivo_video.label }}</label>
+              {{ form.archivo_video }}
+              {% if form.archivo_video.errors %}
+              <p class="mt-1 text-sm text-red-500">{{ form.archivo_video.errors.0 }}</p>
+              {% elif form.archivo_video.help_text %}
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ form.archivo_video.help_text }}</p>
+              {% else %}
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Selecciona un `.mp4` disponible en la carpeta `static/videos`.</p>
+              {% endif %}
+            </div>
+
+            <div class="flex flex-col">
+          <div class='mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end'>
+            <a href="{% url 'camaras' %}" class='inline-flex items-center justify-center gap-2 rounded-lg border border-red-500 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-500/10'>
+              <span class='material-symbols-outlined text-base'>cancel</span>
+              Cancelar
+            </a>
+            <button type='submit' class='inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90'>
+              <span class='material-symbols-outlined text-base'>save</span>
+              Guardar cámara
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    const tipoSelect = document.getElementById('{{ form.tipo_fuente.id_for_label }}');
+    const urlWrapper = document.querySelector('[data-field="url_streaming"]');
+    const archivoWrapper = document.querySelector('[data-field="archivo_video"]');
+
+    if (!tipoSelect || !urlWrapper || !archivoWrapper) {
+      return;
+    }
+
+    function toggleFuenteFields() {
+      const value = tipoSelect.value;
+      if (value === 'stream') {
+        urlWrapper.classList.remove('hidden');
+        archivoWrapper.classList.add('hidden');
+      } else if (value === 'archivo') {
+        archivoWrapper.classList.remove('hidden');
+        urlWrapper.classList.add('hidden');
+      } else {
+        urlWrapper.classList.remove('hidden');
+        archivoWrapper.classList.remove('hidden');
+      }
+    }
+
+    tipoSelect.addEventListener('change', toggleFuenteFields);
+    toggleFuenteFields();
+  })();
+</script>
+</body>
+</html>
